@@ -1,69 +1,328 @@
-import Image from "next/image";
+"use client";
+
+
+import GoalsChart from "@/components/goals-chart";
+import { useState } from "react";
+
+const menuItems = [
+  { icon: "◫", label: "Overview" },
+  { icon: "⚽", label: "Matches" },
+  { icon: "♧", label: "Teams" },
+  { icon: "♙", label: "Players" },
+  { icon: "▥", label: "Statistics" },
+];
+
+const matches = [
+  {
+    competition: "Premier League",
+    home: "Arsenal",
+    away: "Chelsea",
+    homeScore: 2,
+    awayScore: 1,
+    status: "Live",
+    date: "06 Dec 2026",
+  },
+  {
+    competition: "La Liga",
+    home: "Real Madrid",
+    away: "Barcelona",
+    homeScore: 3,
+    awayScore: 2,
+    status: "Finished",
+    date: "05 Dec 2026",
+  },
+  {
+    competition: "Serie A",
+    home: "Inter",
+    away: "AC Milan",
+    homeScore: 1,
+    awayScore: 1,
+    status: "Upcoming",
+    date: "04 Dec 2026",
+  },
+  {
+    competition: "Bundesliga",
+    home: "Bayern",
+    away: "Dortmund",
+    homeScore: 2,
+    awayScore: 0,
+    status: "Upcoming",
+    date: "03 Dec 2026",
+  },
+];
 
 export default function Home() {
+  const [activeFilter, setActiveFilter] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+    const filteredMatches = matches
+    .filter((match) =>
+      activeFilter === "All" ? true : match.status === activeFilter
+    )
+    .filter((match) => {
+      const query = searchQuery.toLowerCase();
+
+      return (
+        match.home.toLowerCase().includes(query) ||
+        match.away.toLowerCase().includes(query) ||
+        match.competition.toLowerCase().includes(query)
+      );
+    });
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="flex min-h-screen bg-[#080E16] text-[#F3F6F9]">
+      <aside className="hidden w-64 shrink-0 border-r border-[#29394A] bg-[#0E1722] p-6 md:block">
+        <div className="mb-12 text-xl font-bold">
+          FOOTBALL<span className="text-[#9BE33D]">ANALYTICS</span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <p className="mb-4 text-xs uppercase tracking-widest text-[#91A0B2]">
+          Menu
+        </p>
+
+        <nav className="space-y-2">
+          {menuItems.map((item, index) => (
+            <a
+              key={item.label}
+href={
+  item.label === "Teams"
+    ? "/teams"
+    : item.label === "Matches"
+    ? "/matches"
+    : item.label === "Players"
+    ? "/players"
+    : item.label === "Statistics"
+    ? "/statistics"
+    : "#"
+}
+
+
+              className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm transition ${
+                index === 0
+                  ? "bg-[#9BE33D] font-semibold text-[#080E16]"
+                  : "text-[#91A0B2] hover:bg-[#142131] hover:text-white"
+              }`}
+            >
+              <span>{item.icon}</span>
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </aside>
+
+      <section className="min-w-0 flex-1 p-6 md:p-10">
+        <div className="mb-6 flex items-center justify-between rounded-xl border border-[#29394A] bg-[#0E1722] p-4 md:hidden">
+  <div className="text-lg font-bold">
+    FOOTBALL<span className="text-[#9BE33D]">ANALYTICS</span>
+  </div>
+
+  <span className="text-sm text-[#91A0B2]">
+    Season 2026/27
+  </span>
+</div>
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-sm text-[#91A0B2]">Welcome back</p>
+            <h1 className="mt-1 text-3xl font-bold">Dashboard</h1>
+          </div>
+
+          <div className="rounded-lg border border-[#29394A] bg-[#0E1722] px-4 py-2 text-sm text-[#91A0B2]">
+            Season 2026/27
+          </div>
+        </header>
+
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+          {[
+            { label: "Matches analyzed", value: "248", change: "+12.5%" },
+            { label: "Teams tracked", value: "32", change: "+4.2%" },
+            { label: "Players tracked", value: "512", change: "+8.7%" },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-xl border border-[#29394A] bg-[#0E1722] p-6"
+            >
+              <p className="text-sm text-[#91A0B2]">{stat.label}</p>
+              <div className="mt-4 flex items-end justify-between">
+                <p className="text-3xl font-bold">{stat.value}</p>
+                <span className="text-sm font-medium text-[#9BE33D]">
+                  {stat.change}
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
-      </main>
-    </div>
+
+<section className="mt-6 rounded-xl border border-[#29394A] bg-[#0E1722] p-4 sm:mt-8 sm:p-6">
+  <div className="mb-6">
+    <h2 className="text-xl font-bold">Goals Analytics</h2>
+    <p className="mt-1 text-sm text-[#91A0B2]">
+      Monthly goals overview
+    </p>
+  </div>
+
+  <GoalsChart />
+</section>
+
+
+<section className="mt-8">
+  <div className="mb-5">
+    <h2 className="text-xl font-bold">Top Teams</h2>
+    <p className="mt-1 text-sm text-[#91A0B2]">
+      Best performing teams this season
+    </p>
+  </div>
+
+  <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+    {[
+      { name: "Manchester City", points: 42, wins: 13, color: "#6CABDD" },
+      { name: "Arsenal", points: 39, wins: 12, color: "#EF0107" },
+      { name: "Liverpool", points: 36, wins: 11, color: "#C8102E" },
+    ].map((team, index) => (
+      <div
+        key={team.name}
+        className="rounded-xl border border-[#29394A] bg-[#0E1722] p-6"
+      >
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-[#91A0B2]">
+            RANK #{index + 1}
+          </span>
+          <span
+            className="h-3 w-3 rounded-full"
+            style={{ backgroundColor: team.color }}
+          />
+        </div>
+
+        <h3 className="mt-5 text-lg font-bold">{team.name}</h3>
+
+        <div className="mt-5 flex justify-between">
+          <div>
+            <p className="text-xs text-[#91A0B2]">Points</p>
+            <p className="mt-1 text-2xl font-bold text-[#9BE33D]">
+              {team.points}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs text-[#91A0B2]">Wins</p>
+            <p className="mt-1 text-2xl font-bold">{team.wins}</p>
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+
+        <section className="mt-8 overflow-hidden rounded-xl border border-[#29394A] bg-[#0E1722] sm:mt-10">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#29394A] p-4 sm:p-6">
+
+
+
+
+
+
+
+
+            <div>
+              <h2 className="text-xl font-bold">Recent Matches</h2>
+              <p className="mt-1 text-sm text-[#91A0B2]">
+                Latest football results
+              </p>
+<input
+  type="text"
+  placeholder="Search team or league..."
+  value={searchQuery}
+  onChange={(e) => setSearchQuery(e.target.value)}
+  className="w-full rounded-lg border border-[#29394A] bg-[#0E1722] px-4 py-3 text-sm text-[#F3F6F9] outline-none placeholder:text-[#91A0B2] focus:border-[#9BE33D]"
+/>
+<div className="flex flex-wrap gap-2 pt-4">
+  {["All", "Live", "Finished", "Upcoming"].map((filter) => (
+    <button
+      key={filter}
+      onClick={() => setActiveFilter(filter)}
+      className={`rounded-lg px-4 py-2 text-sm transition ${
+        activeFilter === filter
+          ? "bg-[#9BE33D] font-semibold text-[#080E16]"
+          : "border border-[#29394A] text-[#91A0B2] hover:bg-[#142131]"
+      }`}
+    >
+      {filter}
+    </button>
+  ))}
+</div>
+
+            </div>
+
+            <button className="rounded-lg border border-[#29394A] px-4 py-2 text-sm text-[#9BE33D] hover:bg-[#142131]">
+              View all
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[650px] text-left text-sm">
+              <thead className="bg-[#142131] text-xs uppercase text-[#91A0B2]">
+                <tr>
+                  <th className="px-6 py-4 font-medium">Competition</th>
+                  <th className="px-6 py-4 font-medium">Match</th>
+                  <th className="px-6 py-4 font-medium">Score</th>
+                  <th className="px-6 py-4 font-medium">Date</th>
+                  <th className="px-6 py-4 font-medium">Status</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-[#29394A]">
+                {filteredMatches.length === 0 ? (
+  <tr>
+    <td
+      colSpan={5}
+      className="px-6 py-10 text-center text-[#91A0B2]"
+    >
+      No matches found
+    </td>
+  </tr>
+) : (
+  filteredMatches.map((match) => (
+                  
+                  <tr key={match.home} className="hover:bg-[#142131]">
+                    <td className="px-6 py-5 text-[#91A0B2]">
+                      {match.competition}
+                    </td>
+                    <td className="px-6 py-5 font-medium">
+                      {match.home} <span className="text-[#91A0B2]">vs</span>{" "}
+                      {match.away}
+                    </td>
+                    <td className="px-6 py-5 font-bold">
+                      {match.homeScore} : {match.awayScore}
+                    </td>
+                    <td className="px-6 py-5 text-[#91A0B2]">
+                      {match.date}
+                    </td>
+                    <td className="px-6 py-5">
+                      <span
+  className={`rounded-full px-3 py-1 text-xs font-medium ${
+    match.status === "Live"
+      ? "bg-[#36C978]/10 text-[#36C978]"
+      : match.status === "Finished"
+      ? "bg-[#91A0B2]/10 text-[#91A0B2]"
+      : "bg-[#F5B942]/10 text-[#F5B942]"
+  }`}
+>
+  <span className="flex items-center gap-2">
+  {match.status === "Live" && (
+    <span className="h-2 w-2 animate-pulse rounded-full bg-[#36C978]" />
+  )}
+  {match.status}
+</span>
+</span>
+                    </td>
+                  </tr>
+  ))
+                )} 
+                
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
   );
 }
