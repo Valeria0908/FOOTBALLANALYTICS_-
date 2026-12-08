@@ -38,7 +38,8 @@ const matches = [
     homeScore: 1,
     awayScore: 1,
     status: "Upcoming",
-    date: "04 Dec 2026",
+    time: " 18:30",
+    date: "04 Dec 2026" ,
   },
   {
     competition: "Bundesliga",
@@ -47,6 +48,7 @@ const matches = [
     homeScore: 2,
     awayScore: 0,
     status: "Upcoming",
+    time: " 18:30",
     date: "03 Dec 2026",
   },
 ];
@@ -120,36 +122,55 @@ href={
   </span>
 </div>
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm text-[#91A0B2]">Welcome back</p>
-            <h1 className="mt-1 text-3xl font-bold">Dashboard</h1>
-          </div>
+  <div>
+    <p className="text-sm text-[#91A0B2]">Welcome back</p>
+    <h1 className="mt-1 text-3xl font-bold">Dashboard</h1>
+  </div>
 
-          <div className="rounded-lg border border-[#29394A] bg-[#0E1722] px-4 py-2 text-sm text-[#91A0B2]">
-            Season 2026/27
-          </div>
-        </header>
+  <div className="flex items-center gap-4">
+    <button
+      aria-label="Notifications"
+      className="rounded-lg border border-[#29394A] bg-[#0E1722] p-3 text-[#91A0B2] hover:bg-[#142131]"
+    >
+      <span>♧</span>
+    </button>
 
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
-          {[
-            { label: "Matches analyzed", value: "248", change: "+12.5%" },
-            { label: "Teams tracked", value: "32", change: "+4.2%" },
-            { label: "Players tracked", value: "512", change: "+8.7%" },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className="rounded-xl border border-[#29394A] bg-[#0E1722] p-6"
-            >
-              <p className="text-sm text-[#91A0B2]">{stat.label}</p>
-              <div className="mt-4 flex items-end justify-between">
-                <p className="text-3xl font-bold">{stat.value}</p>
-                <span className="text-sm font-medium text-[#9BE33D]">
-                  {stat.change}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
+    <div className="flex items-center gap-3 rounded-lg border border-[#29394A] bg-[#0E1722] px-3 py-2">
+      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#29394A] font-bold text-[#9BE33D]">
+        A
+      </div>
+
+      <div>
+        <p className="text-sm font-semibold">Admin</p>
+        <p className="text-xs text-[#91A0B2]">
+          Administrator
+        </p>
+      </div>
+    </div>
+  </div>
+</header>
+
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 xl:grid-cols-4">
+  {[
+    { label: "Matches", value: "248", change: "+12.5%" },
+    { label: "Teams", value: "32", change: "+4.2%" },
+    { label: "Competitions", value: "8", change: "+2 new" },
+    { label: "Seasons", value: "5", change: "All time" },
+  ].map((stat) => (
+    <div
+      key={stat.label}
+      className="rounded-xl border border-[#29394A] bg-[#0E1722] p-6"
+    >
+      <p className="text-sm text-[#91A0B2]">{stat.label}</p>
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-2">
+        <p className="text-3xl font-bold">{stat.value}</p>
+        <span className="text-sm font-medium text-[#9BE33D]">
+          {stat.change}
+        </span>
+      </div>
+    </div>
+  ))}
+</div>
 
 <section className="mt-6 rounded-xl border border-[#29394A] bg-[#0E1722] p-4 sm:mt-8 sm:p-6">
   <div className="mb-6">
@@ -211,6 +232,45 @@ href={
   </div>
 </section>
 
+
+<section className="mt-8 rounded-xl border border-[#29394A] bg-[#0E1722] p-6">
+  <div className="mb-5">
+    <h2 className="text-xl font-bold">Upcoming Matches</h2>
+    <p className="mt-1 text-sm text-[#91A0B2]">
+      Matches scheduled for the next games
+    </p>
+  </div>
+
+  <div className="grid gap-4 md:grid-cols-2">
+    {matches
+      .filter((match) => match.status === "Upcoming")
+      .map((match) => (
+        <div
+          key={`${match.home}-${match.away}`}
+          className="rounded-lg border border-[#29394A] bg-[#142131] p-5"
+        >
+          <p className="text-xs text-[#91A0B2]">
+            {match.competition}
+          </p>
+
+          <div className="my-4 flex items-center justify-between gap-3">
+            <span className="font-semibold">{match.home}</span>
+            <span className="text-xs text-[#91A0B2]">VS</span>
+            <span className="font-semibold">{match.away}</span>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-[#29394A] pt-3">
+            <span className="text-sm text-[#91A0B2]">
+              {match.date}
+            </span>
+            <span className="rounded-full bg-[#F5B942]/10 px-3 py-1 text-xs text-[#F5B942]">
+              Upcoming
+            </span>
+          </div>
+        </div>
+      ))}
+  </div>
+</section>
 
         <section className="mt-8 overflow-hidden rounded-xl border border-[#29394A] bg-[#0E1722] sm:mt-10">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#29394A] p-4 sm:p-6">
@@ -295,6 +355,9 @@ href={
                     </td>
                     <td className="px-6 py-5 text-[#91A0B2]">
                       {match.date}
+                      <span className="text-sm text-[#91A0B2]">
+  {match.time}
+</span>
                     </td>
                     <td className="px-6 py-5">
                       <span

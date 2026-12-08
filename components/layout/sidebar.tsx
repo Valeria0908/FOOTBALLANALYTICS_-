@@ -7,9 +7,12 @@ import { usePathname } from "next/navigation";
 const menuItems = [
   { icon: "◫", label: "Overview", href: "/" },
   { icon: "⚽", label: "Matches", href: "/matches" },
+  { icon: "♧", label: "Competitions", href: "/competitions" },
   { icon: "♧", label: "Teams", href: "/teams" },
   { icon: "♙", label: "Players", href: "/players" },
   { icon: "▥", label: "Statistics", href: "/statistics" },
+  { icon: "⇧", label: "Import Data", href: "/import" },
+  { icon: "⚙", label: "Settings", href: "/settings" },
   { label: "UI Kit", href: "/ui-kit" },
 ];
 
@@ -28,7 +31,11 @@ export default function Sidebar() {
 
       <nav className="space-y-2">
         {menuItems.map((item) => {
-          const isActive = pathname === item.href;
+          const isActive =
+            item.href === "/"
+              ? pathname === "/"
+              : pathname === item.href ||
+                pathname.startsWith(`${item.href}/`);
 
           return (
             <Link
