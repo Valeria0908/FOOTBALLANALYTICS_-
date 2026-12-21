@@ -75,3 +75,130 @@ model AuditLog {
 
   @@index([userId])
 }
+
+enum MatchStatus {
+  SCHEDULED
+  FINISHED
+  POSTPONED
+}
+
+enum ImportJobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  COMPLETED_WITH_ERRORS
+  FAILED
+}
+
+model Competition {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  country   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  seasons Season[]
+  matches Match[]
+}
+
+model Season {
+  id            String   @id @default(uuid()) @db.Uuid
+  competitionId String   @db.Uuid
+  name          String
+  startYear     Int
+  endYear       Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  matches     Match[]
+
+  @@unique([competitionId, name])
+  @@index([competitionId])
+}
+
+model Team {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String   @unique
+  country   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  homeMatches Match[] @relation("HomeTeam")
+  awayMatches Match[] @relation("AwayTeam")
+}
+
+model Match {
+  id            String      @id @default(uuid()) @db.Uuid
+  competitionId String      @db.Uuid
+  seasonId      String      @db.Uuid
+  homeTeamId    String      @db.Uuid
+  awayTeamId    String      @db.Uuid
+  dataSourceId  String      @db.Uuid
+  sourceId      String
+  matchDate     DateTime
+  kickoffAt     DateTime?
+  roundNumber   Int?
+  status        MatchStatus @default(SCHEDULED)
+  homeScore     Int?
+  awayScore     Int?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  season      Season      @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  homeTeam    Team        @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  awayTeam    Team        @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  dataSource  DataSource  @relation(fields: [dataSourceId], references: [id])
+
+  @@unique([dataSourceId, sourceId])
+  @@index([competitionId, seasonId])
+  @@index([matchDate])
+  @@index([status])
+}
+
+model DataSource {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  url       String
+  license   String?
+  format    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  matches    Match[]
+  importJobs ImportJob[]
+}
+
+model ImportJob {
+  id           String          @id @default(uuid()) @db.Uuid
+  dataSourceId String          @db.Uuid
+  status       ImportJobStatus @default(PENDING)
+  processed    Int             @default(0)
+  created      Int             @default(0)
+  updated      Int             @default(0)
+  skipped      Int             @default(0)
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  createdAt    DateTime        @default(now())
+
+  dataSource DataSource   @relation(fields: [dataSourceId], references: [id])
+  errors     ImportError[]
+
+  @@index([dataSourceId, createdAt])
+  @@index([status])
+}
+
+model ImportError {
+  id        String   @id @default(uuid()) @db.Uuid
+  jobId     String   @db.Uuid
+  record    String?
+  problem   String
+  createdAt DateTime @default(now())
+
+  job ImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+}

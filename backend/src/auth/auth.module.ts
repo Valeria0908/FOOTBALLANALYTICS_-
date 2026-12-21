@@ -32,10 +32,16 @@ import { AuditModule } from '../audit/audit.module.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [
+    providers: [
     AuthService,
     AccessTokenGuard,
     RolesGuard,
   ],
+    exports: [
+  AccessTokenGuard,
+  RolesGuard,
+  JwtModule,
+  UsersModule,
+],
 })
 export class AuthModule {}

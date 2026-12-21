@@ -13,6 +13,8 @@ import {
   ThrottlerGuard,
 } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
+import { ImportModule } from './import/import.module.js';
+import { FootballModule } from './football/football.module.js';
 
 
 @Module({
@@ -31,6 +33,8 @@ import { APP_GUARD } from '@nestjs/core';
     limit: 10,
   },
 ]),
+    ImportModule,
+    FootballModule,
   ],
   controllers: [AppController],
   providers: [

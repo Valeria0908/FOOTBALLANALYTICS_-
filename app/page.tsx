@@ -1,74 +1,210 @@
+
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 
-import GoalsChart from "@/components/goals-chart";
-import { useState } from "react";
+type Team = {
+  id: string;
+  name: string;
+};
+
+type Match = {
+  id: string;
+  matchDate: string;
+  kickoffAt: string | null;
+  status: "SCHEDULED" | "FINISHED" | "POSTPONED";
+  homeScore: number | null;
+  awayScore: number | null;
+  roundNumber: number | null;
+  competition: { name: string };
+  season: { name: string };
+  homeTeam: Team;
+  awayTeam: Team;
+};
+
+type Competition = {
+  id: string;
+  name: string;
+  country: string;
+  _count: {
+    seasons: number;
+    matches: number;
+  };
+};
+
+type Season = {
+  id: string;
+  name: string;
+};
+
+type MatchesResponse = {
+  items: Match[];
+  pagination: {
+    total: number;
+  };
+};
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const menuItems = [
-  { icon: "◫", label: "Overview" },
-  { icon: "⚽", label: "Matches" },
-  { icon: "♧", label: "Teams" },
-  { icon: "♙", label: "Players" },
-  { icon: "▥", label: "Statistics" },
+  { icon: "◈", label: "Overview", href: "/" },
+  { icon: "⚽", label: "Matches", href: "/matches" },
+  { icon: "♧", label: "Teams", href: "/teams" },
+  { icon: "♙", label: "Players", href: "/players" },
+  { icon: "▤", label: "Statistics", href: "/statistics" },
 ];
 
-const matches = [
-  {
-    competition: "Premier League",
-    home: "Arsenal",
-    away: "Chelsea",
-    homeScore: 2,
-    awayScore: 1,
-    status: "Live",
-    date: "06 Dec 2026",
-  },
-  {
-    competition: "La Liga",
-    home: "Real Madrid",
-    away: "Barcelona",
-    homeScore: 3,
-    awayScore: 2,
-    status: "Finished",
-    date: "05 Dec 2026",
-  },
-  {
-    competition: "Serie A",
-    home: "Inter",
-    away: "AC Milan",
-    homeScore: 1,
-    awayScore: 1,
-    status: "Upcoming",
-    time: " 18:30",
-    date: "04 Dec 2026" ,
-  },
-  {
-    competition: "Bundesliga",
-    home: "Bayern",
-    away: "Dortmund",
-    homeScore: 2,
-    awayScore: 0,
-    status: "Upcoming",
-    time: " 18:30",
-    date: "03 Dec 2026",
-  },
-];
+function formatDate(date: string) {
+  return new Date(date).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatTime(date: string | null) {
+  if (!date) return "";
+
+  return new Date(date).toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function getStatusLabel(status: Match["status"]) {
+  if (status === "FINISHED") return "Finished";
+  if (status === "POSTPONED") return "Postponed";
+  return "Scheduled";
+}
 
 export default function Home() {
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
-    const filteredMatches = matches
-    .filter((match) =>
-      activeFilter === "All" ? true : match.status === activeFilter
-    )
-    .filter((match) => {
-      const query = searchQuery.toLowerCase();
 
-      return (
-        match.home.toLowerCase().includes(query) ||
-        match.away.toLowerCase().includes(query) ||
-        match.competition.toLowerCase().includes(query)
-      );
-    });
+  const [competitions, setCompetitions] = useState<Competition[]>([]);
+  const [seasons, setSeasons] = useState<Season[]>([]);
+  const [recentMatches, setRecentMatches] = useState<Match[]>([]);
+  const [upcomingMatches, setUpcomingMatches] = useState<Match[]>([]);
+  const [totalMatches, setTotalMatches] = useState(0);
+  const [teamsCount, setTeamsCount] = useState(0);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadDashboard() {
+      try {
+        setLoading(true);
+        setError("");
+
+        if (!API_URL) {
+          throw new Error("API URL is not configured.");
+        }
+
+        const today = new Date().toISOString().slice(0, 10);
+
+        const [
+          competitionsResponse,
+          seasonsResponse,
+          finishedResponse,
+          upcomingResponse,
+          allMatchesResponse,
+        ] = await Promise.all([
+          fetch(`${API_URL}/football/competitions`),
+          fetch(`${API_URL}/football/seasons`),
+          fetch(
+            `${API_URL}/football/matches?status=FINISHED&page=1&limit=100&sortOrder=desc`,
+          ),
+          fetch(
+            `${API_URL}/football/matches?status=SCHEDULED&from=${today}&page=1&limit=100&sortOrder=asc`,
+          ),
+          fetch(
+            `${API_URL}/football/matches?page=1&limit=100&sortOrder=desc`,
+          ),
+        ]);
+
+        const responses = [
+          competitionsResponse,
+          seasonsResponse,
+          finishedResponse,
+          upcomingResponse,
+          allMatchesResponse,
+        ];
+
+        if (responses.some((response) => !response.ok)) {
+          throw new Error("Failed to load football data from API.");
+        }
+
+        const [
+          competitionsData,
+          seasonsData,
+          finishedData,
+          upcomingData,
+          allMatchesData,
+        ] = await Promise.all([
+          competitionsResponse.json(),
+          seasonsResponse.json(),
+          finishedResponse.json() as Promise<MatchesResponse>,
+          upcomingResponse.json() as Promise<MatchesResponse>,
+          allMatchesResponse.json() as Promise<MatchesResponse>,
+        ]);
+
+        setCompetitions(competitionsData);
+        setSeasons(seasonsData);
+        setRecentMatches(finishedData.items);
+        setUpcomingMatches(upcomingData.items);
+        setTotalMatches(allMatchesData.pagination.total);
+
+        const uniqueTeams = new Set<string>();
+
+        allMatchesData.items.forEach((match: Match) => {
+          uniqueTeams.add(match.homeTeam.id);
+          uniqueTeams.add(match.awayTeam.id);
+        });
+
+        setTeamsCount(uniqueTeams.size);
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "An unexpected error occurred.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadDashboard();
+  }, []);
+
+  const allDisplayedMatches = useMemo(
+    () => [...recentMatches, ...upcomingMatches],
+    [recentMatches, upcomingMatches],
+  );
+
+  const filteredMatches = useMemo(() => {
+    return allDisplayedMatches
+      .filter((match) => {
+        if (activeFilter === "Finished") {
+          return match.status === "FINISHED";
+        }
+
+        if (activeFilter === "Upcoming") {
+          return match.status === "SCHEDULED";
+        }
+
+        return true;
+      })
+      .filter((match) => {
+        const query = searchQuery.toLowerCase();
+
+        return (
+          match.homeTeam.name.toLowerCase().includes(query) ||
+          match.awayTeam.name.toLowerCase().includes(query) ||
+          match.competition.name.toLowerCase().includes(query)
+        );
+      });
+  }, [allDisplayedMatches, activeFilter, searchQuery]);
 
   return (
     <main className="flex min-h-screen bg-[#080E16] text-[#F3F6F9]">
@@ -85,19 +221,7 @@ export default function Home() {
           {menuItems.map((item, index) => (
             <a
               key={item.label}
-href={
-  item.label === "Teams"
-    ? "/teams"
-    : item.label === "Matches"
-    ? "/matches"
-    : item.label === "Players"
-    ? "/players"
-    : item.label === "Statistics"
-    ? "/statistics"
-    : "#"
-}
-
-
+              href={item.href}
               className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm transition ${
                 index === 0
                   ? "bg-[#9BE33D] font-semibold text-[#080E16]"
@@ -113,208 +237,198 @@ href={
 
       <section className="min-w-0 flex-1 p-6 md:p-10">
         <div className="mb-6 flex items-center justify-between rounded-xl border border-[#29394A] bg-[#0E1722] p-4 md:hidden">
-  <div className="text-lg font-bold">
-    FOOTBALL<span className="text-[#9BE33D]">ANALYTICS</span>
-  </div>
-
-  <span className="text-sm text-[#91A0B2]">
-    Season 2026/27
-  </span>
-</div>
-        <header className="flex flex-wrap items-center justify-between gap-4">
-  <div>
-    <p className="text-sm text-[#91A0B2]">Welcome back</p>
-    <h1 className="mt-1 text-3xl font-bold">Dashboard</h1>
-  </div>
-
-  <div className="flex items-center gap-4">
-    <button
-      aria-label="Notifications"
-      className="rounded-lg border border-[#29394A] bg-[#0E1722] p-3 text-[#91A0B2] hover:bg-[#142131]"
-    >
-      <span>♧</span>
-    </button>
-
-    <div className="flex items-center gap-3 rounded-lg border border-[#29394A] bg-[#0E1722] px-3 py-2">
-      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#29394A] font-bold text-[#9BE33D]">
-        A
-      </div>
-
-      <div>
-        <p className="text-sm font-semibold">Admin</p>
-        <p className="text-xs text-[#91A0B2]">
-          Administrator
-        </p>
-      </div>
-    </div>
-  </div>
-</header>
-
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 xl:grid-cols-4">
-  {[
-    { label: "Matches", value: "248", change: "+12.5%" },
-    { label: "Teams", value: "32", change: "+4.2%" },
-    { label: "Competitions", value: "8", change: "+2 new" },
-    { label: "Seasons", value: "5", change: "All time" },
-  ].map((stat) => (
-    <div
-      key={stat.label}
-      className="rounded-xl border border-[#29394A] bg-[#0E1722] p-6"
-    >
-      <p className="text-sm text-[#91A0B2]">{stat.label}</p>
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-2">
-        <p className="text-3xl font-bold">{stat.value}</p>
-        <span className="text-sm font-medium text-[#9BE33D]">
-          {stat.change}
-        </span>
-      </div>
-    </div>
-  ))}
-</div>
-
-<section className="mt-6 rounded-xl border border-[#29394A] bg-[#0E1722] p-4 sm:mt-8 sm:p-6">
-  <div className="mb-6">
-    <h2 className="text-xl font-bold">Goals Analytics</h2>
-    <p className="mt-1 text-sm text-[#91A0B2]">
-      Monthly goals overview
-    </p>
-  </div>
-
-  <GoalsChart />
-</section>
-
-
-<section className="mt-8">
-  <div className="mb-5">
-    <h2 className="text-xl font-bold">Top Teams</h2>
-    <p className="mt-1 text-sm text-[#91A0B2]">
-      Best performing teams this season
-    </p>
-  </div>
-
-  <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-    {[
-      { name: "Manchester City", points: 42, wins: 13, color: "#6CABDD" },
-      { name: "Arsenal", points: 39, wins: 12, color: "#EF0107" },
-      { name: "Liverpool", points: 36, wins: 11, color: "#C8102E" },
-    ].map((team, index) => (
-      <div
-        key={team.name}
-        className="rounded-xl border border-[#29394A] bg-[#0E1722] p-6"
-      >
-        <div className="flex items-center justify-between">
+          <div className="text-lg font-bold">
+            FOOTBALL<span className="text-[#9BE33D]">ANALYTICS</span>
+          </div>
           <span className="text-sm text-[#91A0B2]">
-            RANK #{index + 1}
+            {seasons[0]?.name ?? "Football"}
           </span>
-          <span
-            className="h-3 w-3 rounded-full"
-            style={{ backgroundColor: team.color }}
-          />
         </div>
 
-        <h3 className="mt-5 text-lg font-bold">{team.name}</h3>
-
-        <div className="mt-5 flex justify-between">
+        <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs text-[#91A0B2]">Points</p>
-            <p className="mt-1 text-2xl font-bold text-[#9BE33D]">
-              {team.points}
+            <p className="text-sm text-[#91A0B2]">Welcome back</p>
+            <h1 className="mt-1 text-3xl font-bold">Dashboard</h1>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 rounded-lg border border-[#29394A] bg-[#0E1722] px-3 py-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#29394A] font-bold text-[#9BE33D]">
+                A
+              </div>
+              <div>
+                <p className="text-sm font-semibold">Admin</p>
+                <p className="text-xs text-[#91A0B2]">Administrator</p>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {error && (
+          <div className="mt-6 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
+            {error}
+            <p className="mt-1 text-xs">
+              Перевір, чи запущений backend на порту 3001.
+            </p>
+          </div>
+        )}
+
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            {
+              label: "Matches",
+              value: totalMatches,
+            },
+            {
+              label: "Teams",
+              value: teamsCount,
+            },
+            {
+              label: "Competitions",
+              value: competitions.length,
+            },
+            {
+              label: "Seasons",
+              value: seasons.length,
+            },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-xl border border-[#29394A] bg-[#0E1722] p-6"
+            >
+              <p className="text-sm text-[#91A0B2]">{stat.label}</p>
+              <div className="mt-4">
+                <p className="text-3xl font-bold">
+                  {loading ? "..." : stat.value}
+                </p>
+                <span className="text-xs text-[#91A0B2]">
+                  {loading ? "Loading data" : "From database"}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <section className="mt-8 rounded-xl border border-[#29394A] bg-[#0E1722] p-6">
+          <div className="mb-5">
+            <h2 className="text-xl font-bold">Competitions</h2>
+            <p className="mt-1 text-sm text-[#91A0B2]">
+              Competitions available in the database
             </p>
           </div>
 
-          <div>
-            <p className="text-xs text-[#91A0B2]">Wins</p>
-            <p className="mt-1 text-2xl font-bold">{team.wins}</p>
-          </div>
-        </div>
-      </div>
-    ))}
-  </div>
-</section>
-
-
-<section className="mt-8 rounded-xl border border-[#29394A] bg-[#0E1722] p-6">
-  <div className="mb-5">
-    <h2 className="text-xl font-bold">Upcoming Matches</h2>
-    <p className="mt-1 text-sm text-[#91A0B2]">
-      Matches scheduled for the next games
-    </p>
-  </div>
-
-  <div className="grid gap-4 md:grid-cols-2">
-    {matches
-      .filter((match) => match.status === "Upcoming")
-      .map((match) => (
-        <div
-          key={`${match.home}-${match.away}`}
-          className="rounded-lg border border-[#29394A] bg-[#142131] p-5"
-        >
-          <p className="text-xs text-[#91A0B2]">
-            {match.competition}
-          </p>
-
-          <div className="my-4 flex items-center justify-between gap-3">
-            <span className="font-semibold">{match.home}</span>
-            <span className="text-xs text-[#91A0B2]">VS</span>
-            <span className="font-semibold">{match.away}</span>
-          </div>
-
-          <div className="flex items-center justify-between border-t border-[#29394A] pt-3">
-            <span className="text-sm text-[#91A0B2]">
-              {match.date}
-            </span>
-            <span className="rounded-full bg-[#F5B942]/10 px-3 py-1 text-xs text-[#F5B942]">
-              Upcoming
-            </span>
-          </div>
-        </div>
-      ))}
-  </div>
-</section>
-
-        <section className="mt-8 overflow-hidden rounded-xl border border-[#29394A] bg-[#0E1722] sm:mt-10">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#29394A] p-4 sm:p-6">
-
-
-
-
-
-
-
-
-            <div>
-              <h2 className="text-xl font-bold">Recent Matches</h2>
-              <p className="mt-1 text-sm text-[#91A0B2]">
-                Latest football results
-              </p>
-<input
-  type="text"
-  placeholder="Search team or league..."
-  value={searchQuery}
-  onChange={(e) => setSearchQuery(e.target.value)}
-  className="w-full rounded-lg border border-[#29394A] bg-[#0E1722] px-4 py-3 text-sm text-[#F3F6F9] outline-none placeholder:text-[#91A0B2] focus:border-[#9BE33D]"
-/>
-<div className="flex flex-wrap gap-2 pt-4">
-  {["All", "Live", "Finished", "Upcoming"].map((filter) => (
-    <button
-      key={filter}
-      onClick={() => setActiveFilter(filter)}
-      className={`rounded-lg px-4 py-2 text-sm transition ${
-        activeFilter === filter
-          ? "bg-[#9BE33D] font-semibold text-[#080E16]"
-          : "border border-[#29394A] text-[#91A0B2] hover:bg-[#142131]"
-      }`}
-    >
-      {filter}
-    </button>
-  ))}
-</div>
-
+          {loading ? (
+            <p className="py-5 text-sm text-[#91A0B2]">
+              Loading competitions...
+            </p>
+          ) : competitions.length === 0 ? (
+            <p className="py-5 text-sm text-[#91A0B2]">
+              No competitions available.
+            </p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {competitions.map((competition) => (
+                <div
+                  key={competition.id}
+                  className="rounded-lg border border-[#29394A] bg-[#142131] p-5"
+                >
+                  <h3 className="font-semibold">{competition.name}</h3>
+                  <p className="mt-1 text-sm text-[#91A0B2]">
+                    {competition.country}
+                  </p>
+                  <div className="mt-4 flex justify-between border-t border-[#29394A] pt-3 text-sm">
+                    <span className="text-[#91A0B2]">
+                      Seasons: {competition._count.seasons}
+                    </span>
+                    <span className="text-[#9BE33D]">
+                      Matches: {competition._count.matches}
+                    </span>
+                  </div>
+                </div>
+              ))}
             </div>
+          )}
+        </section>
 
-            <button className="rounded-lg border border-[#29394A] px-4 py-2 text-sm text-[#9BE33D] hover:bg-[#142131]">
-              View all
-            </button>
+        <section className="mt-8 rounded-xl border border-[#29394A] bg-[#0E1722] p-6">
+          <div className="mb-5">
+            <h2 className="text-xl font-bold">Upcoming Matches</h2>
+            <p className="mt-1 text-sm text-[#91A0B2]">
+              Future scheduled matches
+            </p>
+          </div>
+
+          {loading ? (
+            <p className="text-sm text-[#91A0B2]">Loading matches...</p>
+          ) : upcomingMatches.length === 0 ? (
+            <p className="py-5 text-sm text-[#91A0B2]">
+              No upcoming matches available in the database.
+            </p>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {upcomingMatches.slice(0, 4).map((match) => (
+                <div
+                  key={match.id}
+                  className="rounded-lg border border-[#29394A] bg-[#142131] p-5"
+                >
+                  <p className="text-xs text-[#91A0B2]">
+                    {match.competition.name} · {match.season.name}
+                  </p>
+
+                  <div className="my-4 flex items-center justify-between gap-3">
+                    <span className="font-semibold">
+                      {match.homeTeam.name}
+                    </span>
+                    <span className="text-xs text-[#91A0B2]">VS</span>
+                    <span className="font-semibold">
+                      {match.awayTeam.name}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between border-t border-[#29394A] pt-3 text-sm">
+                    <span className="text-[#91A0B2]">
+                      {formatDate(match.matchDate)}
+                    </span>
+                    <span className="text-[#F5B942]">
+                      {getStatusLabel(match.status)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="mt-8 overflow-hidden rounded-xl border border-[#29394A] bg-[#0E1722]">
+          <div className="border-b border-[#29394A] p-4 sm:p-6">
+            <h2 className="text-xl font-bold">Recent Matches</h2>
+            <p className="mt-1 text-sm text-[#91A0B2]">
+              Latest football results from the database
+            </p>
+
+            <input
+              type="text"
+              placeholder="Search team or competition..."
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              className="mt-5 w-full rounded-lg border border-[#29394A] bg-[#0E1722] px-4 py-3 text-sm text-[#F3F6F9] outline-none placeholder:text-[#91A0B2] focus:border-[#9BE33D]"
+            />
+
+            <div className="flex flex-wrap gap-2 pt-4">
+              {["All", "Finished", "Upcoming"].map((filter) => (
+                <button
+                  key={filter}
+                  onClick={() => setActiveFilter(filter)}
+                  className={`rounded-lg px-4 py-2 text-sm transition ${
+                    activeFilter === filter
+                      ? "bg-[#9BE33D] font-semibold text-[#080E16]"
+                      : "border border-[#29394A] text-[#91A0B2] hover:bg-[#142131]"
+                  }`}
+                >
+                  {filter}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -330,57 +444,65 @@ href={
               </thead>
 
               <tbody className="divide-y divide-[#29394A]">
-                {filteredMatches.length === 0 ? (
-  <tr>
-    <td
-      colSpan={5}
-      className="px-6 py-10 text-center text-[#91A0B2]"
-    >
-      No matches found
-    </td>
-  </tr>
-) : (
-  filteredMatches.map((match) => (
-                  
-                  <tr key={match.home} className="hover:bg-[#142131]">
-                    <td className="px-6 py-5 text-[#91A0B2]">
-                      {match.competition}
-                    </td>
-                    <td className="px-6 py-5 font-medium">
-                      {match.home} <span className="text-[#91A0B2]">vs</span>{" "}
-                      {match.away}
-                    </td>
-                    <td className="px-6 py-5 font-bold">
-                      {match.homeScore} : {match.awayScore}
-                    </td>
-                    <td className="px-6 py-5 text-[#91A0B2]">
-                      {match.date}
-                      <span className="text-sm text-[#91A0B2]">
-  {match.time}
-</span>
-                    </td>
-                    <td className="px-6 py-5">
-                      <span
-  className={`rounded-full px-3 py-1 text-xs font-medium ${
-    match.status === "Live"
-      ? "bg-[#36C978]/10 text-[#36C978]"
-      : match.status === "Finished"
-      ? "bg-[#91A0B2]/10 text-[#91A0B2]"
-      : "bg-[#F5B942]/10 text-[#F5B942]"
-  }`}
->
-  <span className="flex items-center gap-2">
-  {match.status === "Live" && (
-    <span className="h-2 w-2 animate-pulse rounded-full bg-[#36C978]" />
-  )}
-  {match.status}
-</span>
-</span>
+                {loading ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-6 py-10 text-center text-[#91A0B2]"
+                    >
+                      Loading matches...
                     </td>
                   </tr>
-  ))
-                )} 
-                
+                ) : filteredMatches.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-6 py-10 text-center text-[#91A0B2]"
+                    >
+                      No matches found.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredMatches.slice(0, 20).map((match) => (
+                    <tr key={match.id} className="hover:bg-[#142131]">
+                      <td className="px-6 py-5 text-[#91A0B2]">
+                        {match.competition.name}
+                      </td>
+                      <td className="px-6 py-5 font-medium">
+                        {match.homeTeam.name}
+                        <span className="text-[#91A0B2]"> vs </span>
+                        {match.awayTeam.name}
+                      </td>
+                      <td className="px-6 py-5 font-bold">
+                        {match.homeScore !== null &&
+                        match.awayScore !== null
+                          ? `${match.homeScore} : ${match.awayScore}`
+                          : "—"}
+                      </td>
+                      <td className="px-6 py-5 text-[#91A0B2]">
+                        {formatDate(match.matchDate)}
+                        {match.kickoffAt && (
+                          <span className="ml-2">
+                            {formatTime(match.kickoffAt)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-6 py-5">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-medium ${
+                            match.status === "FINISHED"
+                              ? "bg-[#91A0B2]/10 text-[#91A0B2]"
+                              : match.status === "POSTPONED"
+                                ? "bg-red-500/10 text-red-400"
+                                : "bg-[#F5B942]/10 text-[#F5B942]"
+                          }`}
+                        >
+                          {getStatusLabel(match.status)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

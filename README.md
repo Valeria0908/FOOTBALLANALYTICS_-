@@ -1,38 +1,113 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Football Analytics
 
-## Getting Started
+Вебзастосунок для перегляду футбольних змагань, сезонів і матчів. Проєкт складається з frontend на Next.js та backend API на NestJS із базою даних PostgreSQL.
 
-First, run the development server:
+## Технології
+
+**Frontend:**
+- Next.js 16
+- React
+- TypeScript
+
+**Backend:**
+- NestJS
+- TypeScript
+- Prisma ORM
+- PostgreSQL
+- JWT-авторизація
+- Swagger
+
+## Структура проєкту
+
+```text
+football-analytics/
+├── app/                  # Сторінки frontend
+├── components/           # Компоненти інтерфейсу
+├── lib/                  # Допоміжні модулі frontend
+├── public/               # Статичні файли
+├── backend/
+│   ├── src/              # Backend API
+│   ├── prisma/           # Схема та міграції БД
+│   └── README.md         # Документація backend
+├── .env.local            # Налаштування frontend
+└── README.md
+```
+
+## Встановлення та запуск
+
+### 1. Frontend
+
+У кореневій папці проєкту встановити залежності:
+
+```bash
+npm install
+```
+
+Створити файл `.env.local` і вказати адресу backend API:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1
+```
+
+Запустити frontend:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Frontend буде доступний за адресою:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`http://localhost:3000`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 2. Backend
 
-## Learn More
+Перейти до папки backend:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+cd backend
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Встановити залежності:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm install
+```
 
-## Deploy on Vercel
+Налаштувати файл `.env` відповідно до інструкцій у `backend/README.md`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Для запуску backend у режимі розробки:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run start:dev
+```
 
+Backend API буде доступний за адресою:
 
+`http://localhost:3001/api/v1`
+
+Документація API Swagger:
+
+`http://localhost:3001/api/docs`
+
+## Основні можливості
+
+- Перегляд футбольних змагань і сезонів.
+- Отримання списку матчів через backend API.
+- Фільтрація матчів за змаганням, сезоном, датою та статусом.
+- Сортування та пагінація результатів.
+- Реєстрація, підтвердження електронної пошти та авторизація користувачів.
+- Керування сесіями та ролями користувачів.
+- Адміністративний імпорт футбольних даних.
+- Збереження футбольних даних у PostgreSQL.
+
+## Джерело футбольних даних
+
+Для початкового наповнення бази даних використовується набір даних **openfootball/europe** з ліцензією CC0-1.0.
+
+Наразі імпортовано чемпіонат Франції Ligue 2 сезону 2025/26. Набір містить 18 команд і 306 матчів.
+
+Дані охоплюють основну інформацію про матчі та результати, якщо вони доступні у джерелі. Події матчів, статистика гравців і координати гравців не входять до поточного обсягу проєкту.
+
+## Документація
+
+Детальні інструкції щодо налаштування PostgreSQL, Prisma, міграцій і запуску імпорту наведені у файлі `backend/README.md`.
