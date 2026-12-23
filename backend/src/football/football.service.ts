@@ -1,4 +1,5 @@
-﻿import { Injectable } from '@nestjs/common';
+﻿
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
@@ -34,7 +35,6 @@ export class FootballService {
       },
     });
   }
-
 
   async getMatches(query: {
     competitionId?: string;
@@ -98,5 +98,77 @@ export class FootballService {
     };
   }
 
+  async getMatchById(id: string) {
+    const match = await this.prisma.match.findUnique({
+      where: { id },
+      include: {
+        competition: true,
+        season: true,
+        homeTeam: true,
+        awayTeam: true,
+      },
+    });
+
+    if (!match) {
+      throw new NotFoundException('Match not found');
+    }
+
+    return match;
+  }
+
+  async getTeamMatches(teamId: string, limit = 5) {
+    return this.prisma.match.findMany({
+      where: {
+        OR: [{ homeTeamId: teamId }, { awayTeamId: teamId }],
+        status: 'FINISHED',
+        homeScore: { not: null },
+        awayScore: { not: null },
+      },
+      orderBy: {
+        matchDate: 'desc',
+      },
+      take: Math.min(Math.max(limit, 1), 10),
+      include: {
+        competition: true,
+        season: true,
+        homeTeam: true,
+        awayTeam: true,
+      },
+    });
+  }
+
+  async getHeadToHead(
+    firstTeamId: string,
+    secondTeamId: string,
+    limit = 10,
+  ) {
+    return this.prisma.match.findMany({
+      where: {
+        OR: [
+          {
+            homeTeamId: firstTeamId,
+            awayTeamId: secondTeamId,
+          },
+          {
+            homeTeamId: secondTeamId,
+            awayTeamId: firstTeamId,
+          },
+        ],
+        status: 'FINISHED',
+        homeScore: { not: null },
+        awayScore: { not: null },
+      },
+      orderBy: {
+        matchDate: 'desc',
+      },
+      take: Math.min(Math.max(limit, 1), 10),
+      include: {
+        competition: true,
+        season: true,
+        homeTeam: true,
+        awayTeam: true,
+      },
+    });
+  }
 
 }

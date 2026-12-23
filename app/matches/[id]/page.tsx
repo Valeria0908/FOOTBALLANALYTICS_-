@@ -1,11 +1,8 @@
+
 import { Suspense } from "react";
 import MatchDetailsClient from "./match-details-client";
 
-export default function MatchDetailsPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function MatchDetailsPage() {
   return (
     <Suspense
       fallback={
@@ -14,7 +11,7 @@ export default function MatchDetailsPage({
         </main>
       }
     >
-      <MatchDetailsClient params={params} />
+      <MatchDetailsClient />
     </Suspense>
   );
 }
